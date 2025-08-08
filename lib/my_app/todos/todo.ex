@@ -28,8 +28,10 @@ defmodule MyApp.Todos.Todo do
         ) :: Ecto.Changeset.t()
   @doc false
   def changeset(todo, attrs) do
-    todo
-    |> cast(attrs, [:title, :done, :description, :due_date, :priority])
-    |> validate_required([:title])
-  end
+  todo
+  |> cast(attrs, [:title, :done, :description, :due_date, :priority])
+  |> validate_required([:title])
+end
+
+
 end

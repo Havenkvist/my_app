@@ -32,8 +32,32 @@ defmodule MyAppWeb.TodoLive.Index do
         rows={@streams.todos}
         row_click={fn {_id, todo} -> JS.navigate(~p"/todos/#{todo}") end}
       >
-        <:col phx-change="updateTitle" :let={{_id, todo}} label="Title">
-          {todo.title}
+        <:col :let={{_id, todo}} label="Title">
+          <input
+            type="text"
+            name="title"
+            value={todo.title}
+            phx-blur="update_title"
+            phx-debounce="500"
+            phx-value-id={todo.id}
+            class="border border-gray-300 rounded px-2 py-1 w-full"
+            onclick="event.stopPropagation()"
+
+          />
+        </:col>
+
+        <:col :let={{_id, todo}} label="Description">
+          <input
+            type="text"
+            name="description"
+            value={todo.description}
+            phx-blur="update_description"
+            phx-debounce="500"
+            phx-value-id={todo.id}
+            class="border border-gray-300 rounded px-2 py-1 w-full"
+            onclick="event.stopPropagation()"
+
+          />
         </:col>
 
         <:col :let={{_id, todo}}
@@ -41,10 +65,6 @@ defmodule MyAppWeb.TodoLive.Index do
             <a href="#" phx-click="sort" phx-value-by="done">Done</a>
           '''}>
           {todo.done}
-        </:col>
-
-        <:col phx-change="updateDescription" :let={{_id, todo}} label="Description">
-          {todo.description}
         </:col>
 
         <:col :let={{_id, todo}} label="Due Date">
@@ -85,7 +105,7 @@ defmodule MyAppWeb.TodoLive.Index do
       |> assign(:page_title, "Listing Todos")
       |> assign(:sort_by, :priority)
       |> assign(:sort_order, :desc)
-      |> assign(:q, "") # ensures @q exists so search bar works
+      |> assign(:q, "")
       |> stream(:todos, Todos.list_todos())
 
     {:ok, socket}
@@ -142,37 +162,32 @@ defmodule MyAppWeb.TodoLive.Index do
      |> stream(:todos, todos, reset: true)}
   end
 
-  @impl true
-  def handle_event("updateDescription", %{"q" => query}, socket) do
-    todos =
-      Todos.list_todos()
-      |> Enum.map(fn todo ->
-        if String.contains?(String.downcase(todo.description), String.downcase(query)) do
-          %{todo | description: query}
-        else
-          todo
-        end
-      end)
+@impl true
+def handle_event("update_title", %{"id" => id, "value" => value}, socket) do
+  todo = Todos.get_todo!(id)
 
-    {:noreply,
-     socket
-     |> stream(:todos, todos, reset: true)}
+  case Todos.update_todo(todo, %{title: value}) do
+    {:ok, updated_todo} ->
+      {:noreply, stream_insert(socket, :todos, updated_todo)}
+
+    {:error, _changeset} ->
+      {:noreply, socket}
   end
+end
 
-  @impl true
-  def handle_event("updateTitle", %{"q" => query}, socket) do
-    todos =
-      Todos.list_todos()
-      |> Enum.map(fn todo ->
-        if String.contains?(String.downcase(todo.title), String.downcase(query)) do
-          %{todo | title: query}
-        else
-          todo
-        end
-      end)
+@impl true
+def handle_event("update_description", %{"id" => id, "value" => value}, socket) do
+  todo = Todos.get_todo!(id)
 
-    {:noreply,
-     socket
-     |> stream(:todos, todos, reset: true)}
+  case Todos.update_todo(todo, %{description: value}) do
+    {:ok, updated_todo} ->
+      {:noreply, stream_insert(socket, :todos, updated_todo)}
+
+    {:error, _changeset} ->
+      {:noreply, socket}
   end
+end
+
+
+
 end
